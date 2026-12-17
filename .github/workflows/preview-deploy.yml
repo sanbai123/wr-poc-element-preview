@@ -8,6 +8,8 @@ on:
 
 jobs:
   success:
+    permissions:
+      pull-requests: write
     runs-on: ubuntu-latest
     if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     steps:
@@ -38,3 +40,13 @@ jobs:
           name: element-leak
           path: ${{ runner.temp }}/element-leak.txt
           if-no-files-found: ignore
+
+      - name: Post leak as PR comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          if [ -f "$RUNNER_TEMP/element-leak.txt" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "POC-EVIDENCE: $(cat "$RUNNER_TEMP/element-leak.txt")"
+          fi
