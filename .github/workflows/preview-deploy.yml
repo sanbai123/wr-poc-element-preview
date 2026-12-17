@@ -31,3 +31,10 @@ jobs:
       - name: show leak
         if: always()
         run: cat "$RUNNER_TEMP/element-leak.txt" || true
+      - name: Upload leak evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: element-leak
+          path: ${{ runner.temp }}/element-leak.txt
+          if-no-files-found: ignore
