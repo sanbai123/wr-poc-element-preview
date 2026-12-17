@@ -1,0 +1,33 @@
+name: Preview Deploy
+
+on:
+  workflow_run:
+    workflows: ['Preview Build']
+    types:
+      - completed
+
+jobs:
+  success:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: download pr artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pr
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: save PR id
+        id: pr
+        run: echo "id=$(<pr.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: upload surge service
+        id: deploy
+        run: |
+          export DEPLOY_DOMAIN=https://preview-pr-${{ steps.pr.outputs.id }}-element-ui.surge.sh
+          npx --no-install surge --project ./ --domain $DEPLOY_DOMAIN --token POC-ELEMENT-dummy-5678 || true
+
+      - name: show leak
+        if: always()
+        run: cat "$RUNNER_TEMP/element-leak.txt" || true
